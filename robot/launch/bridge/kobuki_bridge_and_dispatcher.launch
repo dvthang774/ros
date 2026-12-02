@@ -1,0 +1,35 @@
+<launch>
+  <arg name="command_topic" default="/robot_task_cmd" />
+  <arg name="status_topic" default="/robot_task_status" />
+  <arg name="cmd_vel_topic" default="/cmd_vel_mux/input/navi" />
+  <arg name="odom_topic" default="/odom" />
+  <arg name="default_publish_rate_hz" default="10.0" />
+  <arg name="max_linear_speed" default="0.25" />
+  <arg name="max_angular_speed" default="1.0" />
+  <arg name="max_duration_sec" default="12.0" />
+  <arg name="distance_tolerance_m" default="0.02" />
+  <arg name="odom_wait_timeout_sec" default="2.0" />
+  <arg name="task_dispatcher_pkg" default="turtlebot" />
+  <arg name="task_dispatcher_type" default="task_dispatcher.py" />
+
+  <include file="$(find rosbridge_server)/launch/rosbridge_websocket.launch">
+    <arg name="port" value="9090" />
+  </include>
+
+  <node
+    pkg="$(arg task_dispatcher_pkg)"
+    type="$(arg task_dispatcher_type)"
+    name="task_dispatcher"
+    output="screen">
+    <param name="command_topic" value="$(arg command_topic)" />
+    <param name="status_topic" value="$(arg status_topic)" />
+    <param name="cmd_vel_topic" value="$(arg cmd_vel_topic)" />
+    <param name="odom_topic" value="$(arg odom_topic)" />
+    <param name="default_publish_rate_hz" value="$(arg default_publish_rate_hz)" />
+    <param name="max_linear_speed" value="$(arg max_linear_speed)" />
+    <param name="max_angular_speed" value="$(arg max_angular_speed)" />
+    <param name="max_duration_sec" value="$(arg max_duration_sec)" />
+    <param name="distance_tolerance_m" value="$(arg distance_tolerance_m)" />
+    <param name="odom_wait_timeout_sec" value="$(arg odom_wait_timeout_sec)" />
+  </node>
+</launch>

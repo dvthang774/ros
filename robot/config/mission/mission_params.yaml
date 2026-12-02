@@ -1,0 +1,10 @@
+mission:
+  search_waypoint_default: table_zone
+  dropoff_waypoint_default: home
+  navigation_timeout_sec: 120.0
+  vision_timeout_sec: 15.0
+
+vision:
+  mock_enabled: true
+  mock_response_delay_sec: 1.0
+  default_frame_id: base_link

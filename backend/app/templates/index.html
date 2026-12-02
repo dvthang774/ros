@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="vi" data-type="software" data-site-kind="tech" data-radius="sharp" data-buttons="solid" data-motion="quiet">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="tech" />
+    <meta name="theme-color" content="#101417" />
+    <title>{{ app_name }}</title>
+    <link rel="stylesheet" href="/static/app.css?v={{ static_version }}" />
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js"></script>
+  </head>
+  <body
+    data-camera-preview-transport="{{ camera_preview_transport }}"
+    data-camera-1-mjpeg-url="{{ camera_1_mjpeg_url }}"
+    data-camera-2-mjpeg-url="{{ camera_2_mjpeg_url }}"
+    data-camera-1-webrtc-embed-url="{{ camera_1_webrtc_embed_url }}"
+    data-camera-2-webrtc-embed-url="{{ camera_2_webrtc_embed_url }}"
+    data-camera-1-external-player-url="{{ camera_1_external_player_url }}"
+    data-camera-2-external-player-url="{{ camera_2_external_player_url }}"
+    data-camera-preview-max-fps="{{ camera_preview_max_fps }}"
+    data-camera-preview-poll-seconds="{{ camera_preview_poll_seconds }}"
+  >
+    <main class="shell">
+      <section class="hero" data-enter>
+        <p class="eyebrow">Jupiter Robot / Operator Console</p>
+        <h1>{{ app_name }}</h1>
+        <p class="lede">
+          Một trung tâm điều phối cho lệnh cấp cao, teleop, camera, bản đồ và cánh tay robot.
+        </p>
+      </section>
+
+      <section class="operator-layout">
+        <section class="tab-shell">
+          <div class="tab-bar" role="tablist" aria-label="Robot control sections" data-tab-group="control">
+            <button class="tab-button active" id="tab-button-command" type="button" role="tab" aria-selected="true" aria-controls="tab-panel-command" data-tab-group="control" data-tab-target="command">
+              Command
+            </button>
+            <button class="tab-button" id="tab-button-teleop" type="button" role="tab" aria-selected="false" aria-controls="tab-panel-teleop" data-tab-group="control" data-tab-target="teleop">
+              Teleop
+            </button>
+            <button class="tab-button" id="tab-button-gesture" type="button" role="tab" aria-selected="false" aria-controls="tab-panel-gesture" data-tab-group="control" data-tab-target="gesture">
+              Gesture
+            </button>
+            <button class="tab-button" id="tab-button-arm" type="button" role="tab" aria-selected="false" aria-controls="tab-panel-arm" data-tab-group="control" data-tab-target="arm">Arm</button>
+          </div>
+
+          <section class="tab-panel active" id="tab-panel-command" role="tabpanel" aria-labelledby="tab-button-command" data-tab-panel="command">
+            <section class="panel command-panel">
+              <div class="panel-header">
+                <div>
+                  <span class="section-kicker">Command Center</span>
+                  <h2>Ra lệnh cho Jupiter</h2>
+                </div>
+                <button id="stop-button" class="danger-button" type="button">Stop</button>
+              </div>
+              <p class="command-hint">Lệnh text/voice đi qua policy backend. Dùng tab Teleop cho điều khiển tức thời.</p>
+              <form id="command-form">
+                <label for="command-text" class="sr-only">Lệnh robot</label>
+                <textarea
+                  id="command-text"
+                  name="text"
+                  rows="4"
+                  placeholder="Nhap lenh, vi du: Tien len 20 centimet"
+                  required
+                ></textarea>
+                <div class="actions">
+                  <button id="send-button" type="submit">Gửi Lệnh</button>
+                  <button id="voice-button" type="button">Voice Command</button>
+                  <span id="connection-badge" class="badge">Đang kiểm tra backend...</span>
+                </div>
+              </form>
+              <p id="voice-banner" class="voice-banner hidden"></p>
+              <p id="error-banner" class="error-banner hidden"></p>
+            </section>
+
+            <section class="panel arm-panel">
+              <div class="panel-header">
+                <h2>Arm Control</h2>
+                <span id="arm-badge" class="badge">Arm control ready</span>
+              </div>
+              <p class="map-note">
+                Dieu khien 5 Dynamixel AX-12 qua controller ROS. Stow va Ready dung pose da co trong package goc; Hold giu goc feedback hien tai.
+              </p>
+              <div class="arm-controls">
+                <button id="arm-stow-button" class="secondary-button" type="button">Stow</button>
+                <button id="arm-ready-button" class="secondary-button" type="button">Ready</button>
+                <button id="arm-hold-button" class="danger-button" type="button">Hold Arm</button>
+                <button id="arm-open-button" class="secondary-button" type="button">Open Gripper</button>
+                <button id="arm-close-button" class="secondary-button" type="button">Close Gripper</button>
+              </div>
+              <p id="arm-status" class="map-save-status">Open=0.00 rad, Close=0.72 rad. Co the hieu chinh trong adapter neu co khi thuc te khac.</p>
+            </section>
+
+            <section class="panel runtime-panel">
+              <div class="panel-header">
+                <div>
+                  <span class="section-kicker">ROS Runtime</span>
+                  <h2>Robot Features</h2>
+                </div>
+                <span id="runtime-badge" class="badge">Runtime unavailable</span>
+              </div>
+              <p class="map-note">Bật/tắt camera, depth scan và SLAM trực tiếp trên Jupiter. WebUI chỉ gửi yêu cầu whitelist qua rosbridge.</p>
+              <div class="runtime-list">
+                {% for feature, label in [("camera", "Camera pair"), ("depth_scan", "Depth scan /scan"), ("mapping", "Camera 02 SLAM"), ("navigation", "Map navigation / AMCL / move_base") ] %}
+                <div class="runtime-row" data-runtime-feature="{{ feature }}">
+                  <div><strong>{{ label }}</strong><span id="runtime-status-{{ feature }}" class="runtime-status">unknown</span></div>
+                  <div class="runtime-actions">
+                    <button type="button" class="secondary-button" data-runtime-action="start" data-runtime-feature="{{ feature }}">Start</button>
+                    <button type="button" class="secondary-button" data-runtime-action="restart" data-runtime-feature="{{ feature }}">Restart</button>
+                    <button type="button" class="danger-button" data-runtime-action="stop" data-runtime-feature="{{ feature }}">Stop</button>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+              <pre id="runtime-json">Chưa có trạng thái runtime.</pre>
+            </section>
+
+            <section class="grid">
+              <article class="panel follow-panel">
+                <div class="panel-header">
+                  <h2>Object Follow</h2>
+                  <span id="follow-badge" class="badge">Follow idle</span>
+                </div>
+                <p class="map-note">
+                  Bat che do bam theo vat the. Runtime mock hien tai stream target pose qua vision de follower chay end-to-end.
+                </p>
+                <div class="follow-form-grid">
+                  <label>
+                    <span>Target object</span>
+                    <input id="follow-target-object" class="pill-input follow-input" type="text" value="ball" />
+                  </label>
+                  <label>
+                    <span>Target color</span>
+                    <input id="follow-target-color" class="pill-input follow-input" type="text" placeholder="red" />
+                  </label>
+                  <label>
+                    <span>Desired distance (m)</span>
+                    <input id="follow-distance" class="pill-input follow-input" type="number" min="0.2" max="3.0" step="0.05" value="0.8" />
+                  </label>
+                  <label>
+                    <span>Max linear (m/s)</span>
+                    <input id="follow-linear-speed" class="pill-input follow-input" type="number" min="0.0" max="0.4" step="0.01" value="0.15" />
+                  </label>
+                  <label>
+                    <span>Max angular (rad/s)</span>
+                    <input id="follow-angular-speed" class="pill-input follow-input" type="number" min="0.0" max="2.0" step="0.05" value="0.8" />
+                  </label>
+                  <label>
+                    <span>Lost timeout (s)</span>
+                    <input id="follow-timeout" class="pill-input follow-input" type="number" min="0.2" max="10.0" step="0.1" value="2.0" />
+                  </label>
+                </div>
+                <div class="actions">
+                  <button id="follow-start-button" type="button">Start Follow</button>
+                  <button id="follow-stop-button" class="secondary-button" type="button">Stop Follow</button>
+                </div>
+                <pre id="follow-json">Follow state chua duoc khoi tao.</pre>
+              </article>
+
+              <article class="panel">
+                <h2>Parsed JSON</h2>
+                <pre id="parsed-json">Chưa có lệnh nào được gửi.</pre>
+              </article>
+
+              <article class="panel">
+                <h2>Execution Status</h2>
+                <pre id="status-json">Chưa có trạng thái nào available.</pre>
+              </article>
+            </section>
+          </section>
+
+          <section class="tab-panel" id="tab-panel-teleop" role="tabpanel" aria-labelledby="tab-button-teleop" data-tab-panel="teleop" hidden>
+            <section class="panel teleop-panel" id="teleop-panel" tabindex="-1">
+              <div class="panel-header">
+                <div>
+                  <span class="section-kicker">Base control / priority 7</span>
+                  <h2>Keyboard Teleop</h2>
+                </div>
+                <span id="teleop-badge" class="badge">Connecting...</span>
+              </div>
+              <div class="teleop-intro">
+                <p>Giữ W A S D hoặc phím mũi tên để điều khiển. Lệnh được gửi liên tục qua WebSocket đến `/cmd_vel_mux/input/teleop`.</p>
+                <span class="teleop-route">WebUI → rosbridge → cmd_vel_mux</span>
+              </div>
+              <div class="teleop-deck">
+                <div class="teleop-grid" aria-label="Directional teleop controls">
+                  <button id="teleop-up" class="teleop-key teleop-up" type="button"><b>W</b><span>Forward</span><small>↑</small></button>
+                  <button id="teleop-left" class="teleop-key" type="button"><b>A</b><span>Turn left</span><small>←</small></button>
+                  <button id="teleop-stop" class="teleop-key teleop-stop" type="button"><b>STOP</b><span>Zero velocity</span><small>SPACE</small></button>
+                  <button id="teleop-right" class="teleop-key" type="button"><b>D</b><span>Turn right</span><small>→</small></button>
+                  <button id="teleop-down" class="teleop-key" type="button"><b>S</b><span>Reverse</span><small>↓</small></button>
+                </div>
+                <div class="teleop-readout">
+                  <span class="readout-label">LIVE TWIST</span>
+                  <strong id="teleop-state-label">linear_x=0.00 · angular_z=0.00</strong>
+                  <span class="readout-topic">/cmd_vel_mux/input/teleop</span>
+                </div>
+              </div>
+              <p class="teleop-safety-note">Nhả phím hoặc mất focus sẽ tự động gửi vận tốc 0. Teleop không chia sẻ kênh với `/manipulation_cmd`.</p>
+            </section>
+          </section>
+
+          <section class="tab-panel" id="tab-panel-gesture" role="tabpanel" aria-labelledby="tab-button-gesture" data-tab-panel="gesture" hidden>
+            <section class="panel gesture-panel">
+              <div class="panel-header">
+                <h2>Gesture Control</h2>
+                <div class="panel-actions">
+                  <select id="gesture-behavior-select" aria-label="Gesture behavior">
+                    <option value="command">Command Mode</option>
+                    <option value="teleop">Teleop Mode</option>
+                  </select>
+                  <button id="gesture-toggle-button" class="secondary-button" type="button">Start Camera</button>
+                  <span id="gesture-badge" class="badge">Gesture idle</span>
+                </div>
+              </div>
+              <p class="map-note">
+                Webcam chay tren browser bang MediaPipe HandLandmarker va CNN ONNX 8-class. Lenh duoc validate qua backend thay vi publish truc tiep vao ROS.
+              </p>
+              <div class="gesture-shell">
+                <div class="gesture-video-shell">
+                  <video id="gesture-webcam" autoplay playsinline muted class="gesture-webcam hidden"></video>
+                  <canvas id="gesture-canvas" width="640" height="480"></canvas>
+                </div>
+                <div class="gesture-meta-grid">
+                  <span id="gesture-detected" class="badge">Detected: none</span>
+                  <span id="gesture-stable" class="badge">Stable: 0</span>
+                  <span id="gesture-confidence" class="badge">Confidence: 0.00</span>
+                  <span id="gesture-roi" class="badge">ROI: waiting</span>
+                  <span id="gesture-mode" class="badge">Mode: idle</span>
+                  <span id="control-mode-badge" class="badge">Control: idle</span>
+                </div>
+              </div>
+            </section>
+          </section>
+
+          <section class="tab-panel tab-panel-composed" id="tab-panel-arm" role="tabpanel" aria-labelledby="tab-button-arm" data-tab-group="control" data-tab-panel="arm" hidden><div id="arm-tab-content"></div></section>
+        </section>
+
+        <section class="operations-shell" aria-labelledby="operations-title">
+          <div class="operations-heading">
+            <span class="section-kicker">Operations / monitor</span>
+            <h2 id="operations-title">Follow · Runtime · Map</h2>
+          </div>
+          <div class="tab-bar" role="tablist" aria-label="Robot monitoring sections" data-tab-group="operations">
+            <button class="tab-button active" id="tab-button-follow" type="button" role="tab" aria-selected="true" aria-controls="tab-panel-follow" data-tab-group="operations" data-tab-target="follow">Follow</button>
+            <button class="tab-button" id="tab-button-runtime" type="button" role="tab" aria-selected="false" aria-controls="tab-panel-runtime" data-tab-group="operations" data-tab-target="runtime">Runtime</button>
+            <button class="tab-button" id="tab-button-perception" type="button" role="tab" aria-selected="false" aria-controls="tab-panel-perception" data-tab-group="operations" data-tab-target="perception">Map</button>
+          </div>
+          <section class="tab-panel tab-panel-composed active" id="tab-panel-follow" role="tabpanel" aria-labelledby="tab-button-follow" data-tab-group="operations" data-tab-panel="follow"><div id="follow-tab-content"></div></section>
+          <section class="tab-panel tab-panel-composed" id="tab-panel-runtime" role="tabpanel" aria-labelledby="tab-button-runtime" data-tab-group="operations" data-tab-panel="runtime" hidden><div id="runtime-tab-content"></div></section>
+          <section class="tab-panel tab-panel-composed" id="tab-panel-perception" role="tabpanel" aria-labelledby="tab-button-perception" data-tab-group="operations" data-tab-panel="perception" hidden><div id="map-tab-content"></div></section>
+        </section>
+
+        <aside class="panel camera-panel camera-panel-persistent">
+          <div class="panel-header">
+            <div>
+              <span class="section-kicker section-kicker-light">Live monitor</span>
+              <h2>Camera Feed</h2>
+            </div>
+            <button id="refresh-camera-topics" class="secondary-button" type="button">Refresh Topics</button>
+          </div>
+          <p class="map-note">
+            Camera đang được giữ sống trong tab Command để operator luôn quan sát robot. Chọn nguồn RGB ở dropdown bên dưới.
+          </p>
+          <div class="camera-slot-panel" data-camera-slot="camera_1">
+            <div class="camera-slot-header">
+                <h3>Operator Camera</h3>
+              <div class="camera-slot-actions">
+                <button id="camera-open-external-camera_1" class="secondary-button" type="button">Open Low-Latency Player</button>
+                <span id="camera-meta-camera_1" class="badge">Dang cho camera...</span>
+              </div>
+            </div>
+            <div class="camera-controls">
+              <select id="camera-topic-camera_1" aria-label="Camera topic"></select>
+              <button id="camera-apply-camera_1" class="secondary-button" type="button">Apply</button>
+            </div>
+            <div class="camera-frame-shell">
+              <img id="camera-frame-camera_1" alt="Live robot camera frame" />
+              <video id="camera-video-camera_1" class="hidden" autoplay playsinline muted controls></video>
+              <iframe id="camera-embed-camera_1" class="hidden" title="Robot camera WebRTC preview" allow="autoplay; camera; microphone; fullscreen"></iframe>
+              <div id="camera-gesture-overlay-camera_1" class="camera-gesture-overlay" aria-hidden="true">
+                <div class="camera-gesture-roi"></div>
+                <div id="camera-gesture-label-camera_1" class="camera-gesture-label">Gesture: waiting</div>
+              </div>
+            </div>
+            <pre id="camera-json-camera_1">Chua co du lieu camera.</pre>
+          </div>
+          <section class="arm-slider-panel" aria-labelledby="arm-joints-title">
+            <div class="camera-slot-header">
+              <h3 id="arm-joints-title">Arm Joints</h3>
+              <span id="arm-joint-badge" class="badge">Manual</span>
+            </div>
+            <p class="map-note">Dieu khien truc tiep 5 truc. Gia tri tinh bang radian va da gioi han theo adapter ROS.</p>
+            <div class="arm-joint-list">
+              <label class="arm-joint-row" data-joint="waist">
+                <span><b>Waist</b><output id="arm-joint-value-waist">0.00</output></span>
+                <input id="arm-joint-waist" type="range" min="-2.6" max="2.6" step="0.01" value="0" />
+              </label>
+              <label class="arm-joint-row" data-joint="shoulder">
+                <span><b>Shoulder</b><output id="arm-joint-value-shoulder">-1.20</output></span>
+                <input id="arm-joint-shoulder" type="range" min="-1.86" max="0.24" step="0.01" value="-1.20" />
+              </label>
+              <label class="arm-joint-row" data-joint="elbow">
+                <span><b>Elbow</b><output id="arm-joint-value-elbow">1.70</output></span>
+                <input id="arm-joint-elbow" type="range" min="0.639" max="2.44" step="0.01" value="1.70" />
+              </label>
+              <label class="arm-joint-row" data-joint="wrist">
+                <span><b>Wrist</b><output id="arm-joint-value-wrist">0.45</output></span>
+                <input id="arm-joint-wrist" type="range" min="-1" max="1" step="0.01" value="0.45" />
+              </label>
+              <label class="arm-joint-row" data-joint="hand">
+                <span><b>Hand</b><output id="arm-joint-value-hand">0.00</output></span>
+                <input id="arm-joint-hand" type="range" min="0" max="0.72" step="0.01" value="0" />
+              </label>
+            </div>
+            <div class="arm-slider-actions">
+              <button id="arm-joint-save-button" class="secondary-button" type="button">Remember Current</button>
+              <button id="arm-joint-restore-button" class="secondary-button" type="button">Return Saved Pose</button>
+              <button id="arm-joint-stow-button" class="secondary-button" type="button">Load Stow</button>
+              <button id="arm-joint-return-stow-button" class="danger-button" type="button">Return Initial/Stow</button>
+              <button id="arm-joint-send-button" type="button">Send Joint Goal</button>
+            </div>
+            <p id="arm-joint-status" class="map-save-status">Chua gui joint goal.</p>
+          </section>
+        </aside>
+      </section>
+
+            <section class="panel map-panel">
+              <div class="panel-header">
+                <h2>Realtime Map</h2>
+                <div class="panel-actions">
+                  <input id="map-name-input" class="pill-input" type="text" placeholder="ten-map-hoac-phong" aria-label="Map name" />
+                  <button id="save-map-button" class="secondary-button" type="button">Save Map</button>
+                  <span id="map-meta" class="badge">Dang cho /map...</span>
+                </div>
+              </div>
+              <p class="map-note">
+                Canvas chi hien thi occupancy grid tu `/map`; Save Map luu anh PGM/YAML, khong tu dong tao navigation stack.
+              </p>
+              <p id="map-save-status" class="map-save-status">Chua luu map.</p>
+              <div class="map-controls">
+                <button id="set-initial-pose-button" class="secondary-button" type="button">Set Initial Pose</button>
+                <button id="go-to-pose-button" class="secondary-button" type="button">Go To Pose</button>
+                <label class="toggle-chip" for="set-home-checkbox">
+                  <input id="set-home-checkbox" type="checkbox" checked />
+                  <span>Dat lam Home</span>
+                </label>
+                <button id="return-home-button" class="secondary-button" type="button">Return Home</button>
+                <span id="navigation-mode-badge" class="badge">Mode: idle</span>
+              </div>
+              <p class="map-note">
+                `Set Initial Pose` dat vi tri hien tai cua robot trong frame `map` qua `/initialpose` (dung cho AMCL/localization). `Go To Pose` gui goal den `navigator_adapter`, sau do adapter can `move_base` action server de robot di chuyen. `Return Home` gui lai Home pose da luu.
+              </p>
+              <p id="navigation-status" class="map-save-status">Chua co lenh dieu huong tu map.</p>
+              <pre id="navigation-json">Chua co trang thai dieu huong.</pre>
+              <div class="map-canvas-shell">
+                <canvas id="map-canvas" width="480" height="360"></canvas>
+              </div>
+              <pre id="map-json">Chua co du lieu map.</pre>
+            </section>
+    </main>
+
+    <script src="/static/app.js?v={{ static_version }}"></script>
+  </body>
+</html>

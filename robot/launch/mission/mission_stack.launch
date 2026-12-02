@@ -1,0 +1,93 @@
+<launch>
+  <arg name="robot_pkg" default="turtlebot" />
+  <arg name="waypoints_file" default="$(find turtlebot)/config/navigation/waypoints.yaml" />
+  <arg name="mission_params_file" default="$(find turtlebot)/config/mission/mission_params.yaml" />
+  <arg name="start_navigator" default="true" />
+  <arg name="start_target_follower" default="true" />
+  <arg name="start_vision" default="true" />
+  <arg name="start_mission_orchestrator" default="true" />
+  <arg name="start_manipulation" default="true" />
+  <arg name="arm_mock_enabled" default="true" />
+
+  <rosparam command="load" file="$(arg mission_params_file)" />
+
+  <node
+    if="$(arg start_target_follower)"
+    pkg="$(arg robot_pkg)"
+    type="target_follower.py"
+    name="target_follower"
+    output="screen">
+    <param name="command_topic" value="/follow_cmd" />
+    <param name="status_topic" value="/follow_status" />
+    <param name="target_pose_topic" value="/vision/target_pose" />
+    <param name="cmd_vel_topic" value="/cmd_vel_mux/input/navi" />
+    <param name="publish_rate_hz" value="15.0" />
+    <param name="desired_distance_m" value="0.8" />
+    <param name="max_linear_speed" value="0.15" />
+    <param name="max_angular_speed" value="0.8" />
+    <param name="lost_timeout_sec" value="2.0" />
+    <param name="min_safe_distance_m" value="0.35" />
+  </node>
+
+  <node
+    if="$(arg start_navigator)"
+    pkg="$(arg robot_pkg)"
+    type="navigator_adapter.py"
+    name="navigator_adapter"
+    output="screen">
+    <param name="command_topic" value="/navigation_cmd" />
+    <param name="status_topic" value="/navigation_status" />
+    <param name="goal_topic" value="/navigation/goal_pose" />
+    <param name="current_waypoint_topic" value="/navigation/current_waypoint" />
+    <param name="waypoints_file" value="$(arg waypoints_file)" />
+  </node>
+
+  <node
+    if="$(arg start_vision)"
+    pkg="$(arg robot_pkg)"
+    type="object_localizer.py"
+    name="object_localizer"
+    output="screen">
+    <param name="command_topic" value="/vision_cmd" />
+    <param name="status_topic" value="/vision_status" />
+    <param name="target_pose_topic" value="/vision/target_pose" />
+    <param name="mock_enabled" value="true" />
+    <param name="mock_response_delay_sec" value="1.0" />
+    <param name="default_frame_id" value="base_link" />
+    <param name="mock_follow_publish_rate_hz" value="5.0" />
+  </node>
+
+  <node
+    if="$(arg start_manipulation)"
+    pkg="$(arg robot_pkg)"
+    type="manipulation_adapter.py"
+    name="manipulation_adapter"
+    output="screen">
+    <param name="command_topic" value="/manipulation_cmd" />
+    <param name="status_topic" value="/manipulation_status" />
+    <param name="mock_enabled" value="$(arg arm_mock_enabled)" />
+    <param name="mock_action_delay_sec" value="1.0" />
+    <param name="stow_pose_name" value="stow" />
+    <param name="ready_pose_name" value="ready" />
+  </node>
+
+  <node
+    if="$(arg start_mission_orchestrator)"
+    pkg="$(arg robot_pkg)"
+    type="mission_orchestrator.py"
+    name="mission_orchestrator"
+    output="screen">
+    <param name="command_topic" value="/mission_cmd" />
+    <param name="status_topic" value="/mission_status" />
+    <param name="navigation_command_topic" value="/navigation_cmd" />
+    <param name="navigation_status_topic" value="/navigation_status" />
+    <param name="vision_command_topic" value="/vision_cmd" />
+    <param name="vision_status_topic" value="/vision_status" />
+    <param name="vision_target_pose_topic" value="/vision/target_pose" />
+    <param name="manipulation_command_topic" value="/manipulation_cmd" />
+    <param name="manipulation_status_topic" value="/manipulation_status" />
+    <param name="navigation_timeout_sec" value="120.0" />
+    <param name="vision_timeout_sec" value="15.0" />
+    <param name="manipulation_timeout_sec" value="30.0" />
+  </node>
+</launch>

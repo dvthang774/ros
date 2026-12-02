@@ -1,0 +1,46 @@
+{
+  "name": "yolo26n_cls_8_gestures",
+  "task": "classify",
+  "source_checkpoint": "../weights/best.pt",
+  "onnx_model": "../weights/best.onnx",
+  "input": {
+    "name": "images",
+    "shape": [1, 3, 224, 224],
+    "layout": "BCHW",
+    "dtype": "float32",
+    "image_size": [224, 224],
+    "normalization": "ultralytics_classify_rgb_0_1"
+  },
+  "output": {
+    "name": "output0",
+    "shape": [1, 8],
+    "labels_file": "labels.json",
+    "class_order": [
+      "autonomous",
+      "backward",
+      "forward",
+      "grasp",
+      "left",
+      "release",
+      "right",
+      "stop"
+    ]
+  },
+  "export": {
+    "format": "onnx",
+    "opset": 17,
+    "simplify": true,
+    "export_command": "YOLO_CONFIG_DIR=/Users/admin/Desktop/ROS/.cache/ultralytics PYENV_VERSION=dcai_env yolo export model=model/yolo26n_cls_8_gestures/weights/best.pt format=onnx imgsz=224 opset=17 simplify=True"
+  },
+  "training_summary": {
+    "best_top1_accuracy": 0.94375,
+    "best_epoch": 54,
+    "last_epoch_top1_accuracy": 0.91125
+  },
+  "deployment_notes": [
+    "Use best.onnx for deployment, not last.pt.",
+    "Keep class_order exactly as listed; wrong ordering can map gestures to unsafe robot commands.",
+    "left and right require higher confidence and time-based debounce because validation showed notable left/right confusion.",
+    "All robot commands must pass through the FastAPI policy gate and watchdog before reaching ROS."
+  ]
+}

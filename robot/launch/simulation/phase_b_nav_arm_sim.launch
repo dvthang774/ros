@@ -1,0 +1,50 @@
+<launch>
+  <arg name="robot_pkg" default="turtlebot" />
+  <arg name="start_bridge_and_dispatcher" default="true" />
+  <arg name="start_gazebo_world" default="true" />
+  <arg name="start_navigation_demo" default="true" />
+  <arg name="start_mapping_demo" default="false" />
+  <arg name="start_mission_stack" default="true" />
+  <arg name="start_sim_arm" default="true" />
+  <arg name="gui" default="true" />
+  <arg name="bridge_and_dispatcher_launch" default="$(find turtlebot)/launch/bridge/kobuki_bridge_and_dispatcher.launch" />
+  <arg name="mission_stack_launch" default="$(find turtlebot)/launch/mission/mission_stack.launch" />
+  <arg name="gazebo_world_launch" default="$(find turtlebot_gazebo)/launch/turtlebot_world.launch" />
+  <arg name="navigation_demo_launch" default="$(find turtlebot_gazebo)/launch/amcl_demo.launch" />
+  <arg name="mapping_demo_launch" default="$(find turtlebot_gazebo)/launch/gmapping_demo.launch" />
+
+  <include if="$(arg start_bridge_and_dispatcher)" file="$(arg bridge_and_dispatcher_launch)">
+    <arg name="command_topic" value="/robot_task_cmd" />
+    <arg name="status_topic" value="/robot_task_status" />
+    <arg name="cmd_vel_topic" value="/cmd_vel_mux/input/teleop" />
+    <arg name="odom_topic" value="/odom" />
+    <arg name="task_dispatcher_pkg" value="$(arg robot_pkg)" />
+    <arg name="task_dispatcher_type" value="task_dispatcher.py" />
+  </include>
+
+  <include if="$(arg start_gazebo_world)" file="$(arg gazebo_world_launch)">
+    <arg name="gui" value="$(arg gui)" />
+  </include>
+
+  <include if="$(arg start_navigation_demo)" file="$(arg navigation_demo_launch)" />
+  <include if="$(arg start_mapping_demo)" file="$(arg mapping_demo_launch)" />
+
+  <node
+    if="$(arg start_sim_arm)"
+    pkg="$(arg robot_pkg)"
+    type="sim_arm_driver.py"
+    name="sim_arm_driver"
+    output="screen">
+    <param name="command_topic" value="/manipulation_cmd" />
+    <param name="joint_states_topic" value="/joint_states" />
+    <param name="publish_rate_hz" value="20.0" />
+  </node>
+
+  <include if="$(arg start_mission_stack)" file="$(arg mission_stack_launch)">
+    <arg name="robot_pkg" value="$(arg robot_pkg)" />
+    <arg name="start_manipulation" value="true" />
+    <arg name="start_navigator" value="true" />
+    <arg name="start_vision" value="true" />
+    <arg name="start_mission_orchestrator" value="true" />
+  </include>
+</launch>

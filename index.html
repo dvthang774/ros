@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Mô phỏng Trực quan Conv2d & ResNet Layer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h2 { color: #2c3e50; text-align: center; }
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            background: #eef2f7;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .control-group label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+        .control-group input {
+            padding: 6px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        .result-box {
+            background: #e8f8f5;
+            border-left: 5px solid #2ecc71;
+            padding: 15px;
+            border-radius: 4px;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        .formula {
+            font-family: monospace;
+            background: #d4efdf;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Mô phỏng tính toán Kích thước Ma trận Conv2d</h2>
+    <p>Hãy kéo trượt hoặc thay đổi các thông số dưới đây để xem cách lớp Convolution biến đổi dữ liệu đầu vào thành đầu ra trong ResNet!</p>
+
+    <div class="controls">
+        <div class="control-group">
+            <label for="inputSize">Chiều rộng/cao Ảnh Input ($H \times W$):</label>
+            <input type="number" id="inputSize" value="512" min="1" oninput="calculate()">
+        </div>
+        <div class="control-group">
+            <label for="inChannels">Số kênh Đầu vào (`in_channels`):</label>
+            <input type="number" id="inChannels" value="3" min="1" oninput="calculate()">
+        </div>
+        <div class="control-group">
+            <label for="kernelSize">Kích thước Kernel (`kernel_size`):</label>
+            <input type="number" id="kernelSize" value="3" min="1" oninput="calculate()">
+        </div>
+        <div class="control-group">
+            <label for="outChannels">Số lượng Filter (`out_channels`):</label>
+            <input type="number" id="outChannels" value="32" min="1" oninput="calculate()">
+        </div>
+        <div class="control-group">
+            <label for="stride">Bước nhảy (`stride`):</label>
+            <input type="number" id="stride" value="1" min="1" oninput="calculate()">
+        </div>
+        <div class="control-group">
+            <label for="padding">Đệm viền (`padding`):</label>
+            <input type="number" id="padding" value="0" min="0" oninput="calculate()">
+        </div>
+    </div>
+
+    <div class="result-box" id="resultBox">
+        <!-- Kết quả tính toán sẽ hiển thị ở đây -->
+    </div>
+</div>
+
+<script>
+function calculate() {
+    let H_in = parseInt(document.getElementById('inputSize').value) || 0;
+    let in_c = parseInt(document.getElementById('inChannels').value) || 0;
+    let k = parseInt(document.getElementById('kernelSize').value) || 0;
+    let out_c = parseInt(document.getElementById('outChannels').value) || 0;
+    let s = parseInt(document.getElementById('stride').value) || 1;
+    let p = parseInt(document.getElementById('padding').value) || 0;
+
+    // Công thức tính kích thước không gian đầu ra Conv2d trong PyTorch/TensorFlow
+    let H_out = Math.floor((H_in + 2 * p - k) / s) + 1;
+
+    let html = "";
+    if (H_out <= 0) {
+        html = "<strong>⚠️ Lỗi cấu hình:</strong> Kích thước Kernel quá lớn so với ảnh đầu vào, kích thước đầu ra bị âm hoặc bằng 0!";
+    } else {
+        html = `<strong>📊 Kết quả biến đổi ma trận Tensor:</strong><br>
+        • <strong>Shape Input:</strong> <span class="formula">[Batch, ${in_c}, ${H_in}, ${H_in}]</span><br>
+        • <strong>Cấu trúc Kernel:</strong> Gồm <span class="formula">${out_c} filters</span>, mỗi filter gồm <span class="formula">${in_c} tấm ma trận kích thước ${k}x${k}</span> chồng lên nhau.<br>
+        • <strong>Công thức tính kích thước không gian:</strong> <span class="formula">([Input] + 2*[Padding] - [Kernel]) / [Stride] + 1</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;→ <code>(${H_in} + 2*${p} - ${k}) / ${s} + 1 = ${H_out}</code><br>
+        • <strong>Shape Output:</strong> <span class="formula">[Batch, ${out_c}, ${H_out}, ${H_out}]</span><br>
+        • <strong>Ý nghĩa trực quan:</strong> Sau khi quét qua toàn bộ ảnh, hệ thống tạo ra <span class="formula">${out_c} tấm bản đồ đặc trưng (Feature Maps)</span> mới với kích thước mỗi tấm là <span class="formula">${H_out}x${H_out}</span>.`;
+    }
+
+    document.getElementById('resultBox').innerHTML = html;
+}
+
+// Chạy tính toán lần đầu khi mở trang
+calculate();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,10 @@
+[
+  "autonomous",
+  "backward",
+  "forward",
+  "grasp",
+  "left",
+  "release",
+  "right",
+  "stop"
+]

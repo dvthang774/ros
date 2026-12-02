@@ -1,0 +1,43 @@
+services:
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: ros-backend
+    ports:
+      - "8000:8000"
+    environment:
+      APP_NAME: ${APP_NAME:-Kobuki Control}
+      APP_VERSION: ${APP_VERSION:-0.1.0}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+      OLLAMA_TIMEOUT_SECONDS: ${OLLAMA_TIMEOUT_SECONDS:-15}
+      ROSBRIDGE_HOST: ${ROSBRIDGE_HOST:-10.1.2.214}
+      ROSBRIDGE_PORT: ${ROSBRIDGE_PORT:-9090}
+      ROS_MOTION_TOPIC: ${ROS_MOTION_TOPIC:-/robot_task_cmd}
+      ROS_NAVIGATION_TOPIC: ${ROS_NAVIGATION_TOPIC:-/navigation_cmd}
+      ROS_MISSION_TOPIC: ${ROS_MISSION_TOPIC:-/mission_cmd}
+      ROS_FOLLOW_TOPIC: ${ROS_FOLLOW_TOPIC:-/follow_cmd}
+      ROS_VISION_TOPIC: ${ROS_VISION_TOPIC:-/vision_cmd}
+      ROS_MAP_TOPIC: ${ROS_MAP_TOPIC:-/map}
+      ROS_CAMERA_TOPIC: ${ROS_CAMERA_TOPIC:-/camera_02/rgb/image_raw/compressed}
+      ROS_CAMERA_TOPICS: ${ROS_CAMERA_TOPICS:-/camera_01/rgb/image_raw/compressed,/camera_02/rgb/image_raw/compressed,/camera/rgb/image_raw/compressed}
+      CAMERA_PREVIEW_TRANSPORT: ${CAMERA_PREVIEW_TRANSPORT:-mjpeg}
+      CAMERA_1_MJPEG_URL: ${CAMERA_1_MJPEG_URL:-}
+      CAMERA_2_MJPEG_URL: ${CAMERA_2_MJPEG_URL:-}
+      CAMERA_1_HLS_URL: ${CAMERA_1_HLS_URL:-}
+      CAMERA_2_HLS_URL: ${CAMERA_2_HLS_URL:-}
+      CAMERA_1_WEBRTC_EMBED_URL: ${CAMERA_1_WEBRTC_EMBED_URL:-}
+      CAMERA_2_WEBRTC_EMBED_URL: ${CAMERA_2_WEBRTC_EMBED_URL:-}
+      CAMERA_PREVIEW_MAX_FPS: ${CAMERA_PREVIEW_MAX_FPS:-8}
+      CAMERA_PREVIEW_POLL_SECONDS: ${CAMERA_PREVIEW_POLL_SECONDS:-10}
+      CAMERA_PROXY_CONNECT_TIMEOUT_SECONDS: ${CAMERA_PROXY_CONNECT_TIMEOUT_SECONDS:-5}
+      CAMERA_HLS_PROXY_TIMEOUT_SECONDS: ${CAMERA_HLS_PROXY_TIMEOUT_SECONDS:-5}
+      ROS_TELEOP_TOPIC: ${ROS_TELEOP_TOPIC:-/cmd_vel_mux/input/teleop}
+      ROS_RUNTIME_COMMAND_TOPIC: ${ROS_RUNTIME_COMMAND_TOPIC:-/robot_runtime_cmd}
+      ROS_RUNTIME_STATUS_TOPIC: ${ROS_RUNTIME_STATUS_TOPIC:-/robot_runtime_status}
+      ROS_STATUS_TOPICS: ${ROS_STATUS_TOPICS:-/robot_task_status,/navigation_status,/mission_status,/vision_status,/follow_status,/manipulation_status}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

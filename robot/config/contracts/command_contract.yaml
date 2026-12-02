@@ -1,0 +1,173 @@
+transport:
+  direction: "backend_to_ros"
+  topic: "/robot_task_cmd"
+  message_type: "std_msgs/String"
+  encoding: "json-string"
+
+status_transport:
+  direction: "ros_to_backend"
+  topic: "/robot_task_status"
+  message_type: "std_msgs/String"
+  encoding: "json-string"
+
+navigation_transport:
+  direction: "backend_or_mission_to_ros"
+  topic: "/navigation_cmd"
+  message_type: "std_msgs/String"
+  encoding: "json-string"
+
+navigation_status_transport:
+  direction: "ros_to_backend_or_mission"
+  topic: "/navigation_status"
+  message_type: "std_msgs/String"
+  encoding: "json-string"
+
+mission_transport:
+  direction: "backend_to_ros"
+  topic: "/mission_cmd"
+  message_type: "std_msgs/String"
+  encoding: "json-string"
+
+mission_status_transport:
+  direction: "ros_to_backend"
+  topic: "/mission_status"
+  message_type: "std_msgs/String"
+  encoding: "json-string"
+
+follow_transport:
+  direction: "backend_to_ros"
+  topic: "/follow_cmd"
+  message_type: "std_msgs/String"
+  encoding: "json-string"
+
+follow_status_transport:
+  direction: "ros_to_backend"
+  topic: "/follow_status"
+  message_type: "std_msgs/String"
+  encoding: "json-string"
+
+vision_transport:
+  direction: "mission_to_ros"
+  topic: "/vision_cmd"
+  message_type: "std_msgs/String"
+  encoding: "json-string"
+
+vision_status_transport:
+  direction: "ros_to_backend_or_mission"
+  topic: "/vision_status"
+  message_type: "std_msgs/String"
+  encoding: "json-string"
+
+vision_target_pose_transport:
+  direction: "ros_to_mission"
+  topic: "/vision/target_pose"
+  message_type: "std_msgs/String"
+  encoding: "json-string"
+
+command_envelope:
+  required_fields:
+    - command_id
+    - intent
+    - parameters
+    - priority
+    - source
+    - timestamp
+
+intents:
+  stop_robot:
+    parameters: {}
+    behavior: "Immediately publish zero Twist and cancel active motion."
+
+  cancel_task:
+    parameters: {}
+    behavior: "Cancel active motion and publish zero Twist."
+
+  move_linear:
+    parameters:
+      target_distance_m: "float, signed distance in meters; positive forward, negative backward"
+      speed_mps: "float, optional preferred speed magnitude, clamped to robot max linear speed"
+      duration_sec: "float, optional fallback for time-based execution when target_distance_m is absent"
+    behavior: "Prefer odometry-based motion until target distance is reached; fall back to time-based velocity execution if target_distance_m is absent."
+
+  rotate:
+    parameters:
+      angular_speed_rps: "float, clamped to robot max angular speed"
+      duration_sec: "float, must be > 0 and <= max_duration_sec"
+    behavior: "Publish Twist.angular.z for duration_sec."
+
+  go_to_pose:
+    parameters:
+      x: "float"
+      y: "float"
+      yaw: "float"
+      frame_id: "string"
+    behavior: "Send an explicit pose goal to the navigation adapter and underlying move_base action server."
+
+  go_to_waypoint:
+    parameters:
+      waypoint: "string"
+    behavior: "Resolve a named waypoint from waypoints.yaml and navigate to it."
+
+  follow_object:
+    parameters:
+      target_object: "string"
+      target_color: "string, optional"
+      desired_distance_m: "float, preferred stand-off distance from target"
+      max_linear_speed: "float, optional clamp for local follow controller"
+      max_angular_speed: "float, optional clamp for local follow controller"
+      lost_timeout_sec: "float, optional timeout before follower stops after stale target pose"
+      min_safe_distance_m: "float, optional hard stop distance"
+    behavior: "Start local visual-follow behavior and wait for target poses on /vision/target_pose to generate direct local velocity commands."
+
+  stop_follow:
+    parameters: {}
+    behavior: "Stop local visual-follow behavior and publish zero Twist."
+
+  fetch_object:
+    parameters:
+      target_object: "string"
+      target_color: "string, optional"
+      target_location_hint: "string, optional"
+      search_waypoint: "string, optional waypoint name, defaults to table_zone in mission layer"
+      dropoff_waypoint: "string, optional waypoint name, defaults to home in mission layer"
+    behavior: "Handled by mission_orchestrator; it triggers navigation to search zone, waits for object localization, and returns mission status."
+
+  return_home:
+    parameters: {}
+    behavior: "Resolve the configured home waypoint and navigate back to it."
+
+status_message:
+  required_fields:
+    - command_id
+    - state
+    - message
+    - updated_at
+  states:
+    - queued
+    - running
+    - succeeded
+    - failed
+    - cancelled
+
+topic_responsibilities:
+  /robot_task_cmd:
+    handles:
+      - stop_robot
+      - cancel_task
+      - move_linear
+      - rotate
+  /navigation_cmd:
+    handles:
+      - go_to_pose
+      - go_to_waypoint
+      - return_home
+      - cancel_task
+  /mission_cmd:
+    handles:
+      - fetch_object
+      - cancel_task
+  /follow_cmd:
+    handles:
+      - follow_object
+      - stop_follow
+      - cancel_task

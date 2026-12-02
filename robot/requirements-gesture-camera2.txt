@@ -1,0 +1,5 @@
+numpy>=1.21
+opencv-python>=4.7
+onnxruntime>=1.14
+mediapipe>=0.10
+roslibpy>=1.8

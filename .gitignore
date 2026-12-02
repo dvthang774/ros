@@ -1,0 +1,18 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-ros-cli/
+venv/
+
+# Local runtime & caches
+.cache/
+logs/
+session.env
+data/
+
+# Local agent skills
+.agents/

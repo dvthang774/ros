@@ -1,0 +1,86 @@
+<launch>
+  <arg name="robot_pkg" default="turtlebot" />
+  <arg name="start_rosbridge" default="true" />
+  <arg name="start_task_dispatcher" default="true" />
+  <arg name="start_sim_base" default="true" />
+  <arg name="start_fake_move_base" default="true" />
+  <arg name="start_sim_map" default="true" />
+  <arg name="start_sim_camera" default="true" />
+  <arg name="start_mission_stack" default="true" />
+  <arg name="mission_stack_launch" default="$(find turtlebot)/launch/mission/mission_stack.launch" />
+  <arg name="cmd_vel_topic" default="/cmd_vel_mux/input/teleop" />
+  <arg name="odom_topic" default="/odom" />
+  <arg name="map_topic" default="/map" />
+  <arg name="camera_topic" default="/camera/rgb/image_raw/compressed" />
+
+  <include if="$(arg start_rosbridge)" file="$(find rosbridge_server)/launch/rosbridge_websocket.launch">
+    <arg name="port" value="9090" />
+  </include>
+
+  <node
+    if="$(arg start_task_dispatcher)"
+    pkg="$(arg robot_pkg)"
+    type="task_dispatcher.py"
+    name="task_dispatcher"
+    output="screen">
+    <param name="command_topic" value="/robot_task_cmd" />
+    <param name="status_topic" value="/robot_task_status" />
+    <param name="cmd_vel_topic" value="$(arg cmd_vel_topic)" />
+    <param name="odom_topic" value="$(arg odom_topic)" />
+    <param name="default_publish_rate_hz" value="10.0" />
+    <param name="max_linear_speed" value="0.25" />
+    <param name="max_angular_speed" value="1.0" />
+    <param name="max_duration_sec" value="12.0" />
+    <param name="distance_tolerance_m" value="0.02" />
+    <param name="odom_wait_timeout_sec" value="2.0" />
+  </node>
+
+  <node
+    if="$(arg start_sim_base)"
+    pkg="$(arg robot_pkg)"
+    type="sim_base_driver.py"
+    name="sim_base_driver"
+    output="screen">
+    <param name="cmd_vel_topic" value="$(arg cmd_vel_topic)" />
+    <param name="odom_topic" value="$(arg odom_topic)" />
+    <param name="goal_topic" value="/navigation/goal_pose" />
+    <param name="publish_rate_hz" value="20.0" />
+    <param name="goal_reach_delay_sec" value="1.5" />
+  </node>
+
+  <node
+    if="$(arg start_fake_move_base)"
+    pkg="$(arg robot_pkg)"
+    type="fake_move_base.py"
+    name="fake_move_base"
+    output="screen">
+    <param name="action_name" value="move_base" />
+    <param name="success_delay_sec" value="1.5" />
+  </node>
+
+  <node
+    if="$(arg start_sim_map)"
+    pkg="$(arg robot_pkg)"
+    type="sim_map_publisher.py"
+    name="sim_map_publisher"
+    output="screen">
+    <param name="map_topic" value="$(arg map_topic)" />
+    <param name="frame_id" value="map" />
+    <param name="publish_rate_hz" value="1.0" />
+  </node>
+
+  <node
+    if="$(arg start_sim_camera)"
+    pkg="$(arg robot_pkg)"
+    type="sim_camera_publisher.py"
+    name="sim_camera_publisher"
+    output="screen">
+    <param name="camera_topic" value="$(arg camera_topic)" />
+    <param name="frame_id" value="camera_link" />
+    <param name="publish_rate_hz" value="2.0" />
+  </node>
+
+  <include if="$(arg start_mission_stack)" file="$(arg mission_stack_launch)">
+    <arg name="robot_pkg" value="$(arg robot_pkg)" />
+  </include>
+</launch>

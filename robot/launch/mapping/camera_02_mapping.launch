@@ -1,0 +1,31 @@
+<launch>
+  <arg name="camera_parent_frame" default="base_link" />
+  <arg name="camera_mount_frame" default="camera_02_link" />
+  <arg name="camera_mount_x" default="0.0" />
+  <arg name="camera_mount_y" default="0.0" />
+  <arg name="camera_mount_z" default="0.60" />
+  <arg name="camera_mount_roll" default="0.0" />
+  <arg name="camera_mount_pitch" default="0.0" />
+  <arg name="camera_mount_yaw" default="0.0" />
+  <arg name="scan_frame" default="camera_02_link" />
+  <arg name="scan_topic" default="/scan" />
+
+  <node
+    pkg="tf"
+    type="static_transform_publisher"
+    name="camera_02_mount_tf"
+    args="$(arg camera_mount_x) $(arg camera_mount_y) $(arg camera_mount_z) $(arg camera_mount_roll) $(arg camera_mount_pitch) $(arg camera_mount_yaw) $(arg camera_parent_frame) $(arg camera_mount_frame) 100" />
+
+  <include file="$(env HOME)/robot/launch/mapping/depth_scan.launch">
+    <arg name="depth_image_topic" value="/camera_02/depth/image_rect_raw" />
+    <arg name="camera_info_topic" value="/camera_02/depth/camera_info" />
+    <arg name="scan_topic" value="$(arg scan_topic)" />
+    <arg name="output_frame_id" value="$(arg scan_frame)" />
+  </include>
+
+  <include file="$(env HOME)/robot/launch/mapping/lidar_mapping.launch">
+    <arg name="start_rplidar" value="false" />
+    <arg name="scan_topic" value="$(arg scan_topic)" />
+    <arg name="base_frame" value="base_footprint" />
+  </include>
+</launch>

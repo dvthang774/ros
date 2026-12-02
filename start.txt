@@ -1,0 +1,24 @@
+ ~/start_ubuntu_ros.sh stop
+
+  unset START_WEB_VIDEO_SERVER
+
+  export KOBUKI_START_MODE=background
+  export START_CAMERA=1
+  export START_CAMERA_GATEWAY=1
+  export START_MISSION_STACK=1
+  export START_MAPPING=0
+  export START_DEPTH_SCAN=0
+
+  export CAMERA_GATEWAY_ROS_COMPRESSED_TOPIC=/camera_01/rgb/image_raw/compressed
+  export CAMERA_GATEWAY_OUTPUT_FPS=12
+  export CAMERA_GATEWAY_OUTPUT_SIZE=480x360
+  export CAMERA_GATEWAY_X264_PRESET=ultrafast
+  export CAMERA_GATEWAY_X264_TUNE=zerolatency
+  export CAMERA_GATEWAY_X264_GOP=12
+  export CAMERA_GATEWAY_X264_MAXRATE=600k
+  export CAMERA_GATEWAY_X264_BUFSIZE=600k
+
+  export MEDIAMTX_STREAM_PATH=camera_1
+  export MEDIAMTX_WEBRTC_ADDITIONAL_HOSTS=100.83.208.10
+
+  ~/start_ubuntu_ros.sh start

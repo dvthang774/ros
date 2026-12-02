@@ -1,0 +1,15 @@
+<launch>
+  <arg name="camera_parent_frame" default="base_link" />
+  <arg name="camera_mount_frame" default="camera_02_link" />
+  <arg name="camera_mount_x" default="0.0" />
+  <arg name="camera_mount_y" default="0.0" />
+  <arg name="camera_mount_z" default="0.60" />
+  <arg name="camera_mount_roll" default="0.0" />
+  <arg name="camera_mount_pitch" default="0.0" />
+  <arg name="camera_mount_yaw" default="0.0" />
+
+  <include file="$(find astra_camera)/launch/multi_astra2.launch" />
+
+  <node pkg="tf" type="static_transform_publisher" name="camera_02_mount_tf"
+        args="$(arg camera_mount_x) $(arg camera_mount_y) $(arg camera_mount_z) $(arg camera_mount_roll) $(arg camera_mount_pitch) $(arg camera_mount_yaw) $(arg camera_parent_frame) $(arg camera_mount_frame) 100" />
+</launch>

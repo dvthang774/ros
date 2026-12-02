@@ -1,0 +1,8 @@
+<launch>
+  <arg name="arm_mock_enabled" default="true" />
+  <arg name="start_manipulation" default="true" />
+  <include file="$(find turtlebot)/launch/mission/mission_stack.launch">
+    <arg name="arm_mock_enabled" value="$(arg arm_mock_enabled)" />
+    <arg name="start_manipulation" value="$(arg start_manipulation)" />
+  </include>
+</launch>

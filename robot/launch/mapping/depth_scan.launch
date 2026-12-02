@@ -1,0 +1,23 @@
+<launch>
+  <arg name="depth_image_topic" default="/camera/depth/image_rect" />
+  <arg name="camera_info_topic" default="/camera/depth/camera_info" />
+  <arg name="scan_topic" default="/scan" />
+  <arg name="output_frame_id" default="camera_depth_frame" />
+  <arg name="range_min" default="0.45" />
+  <arg name="range_max" default="4.0" />
+  <arg name="scan_height" default="10" />
+
+  <node
+    pkg="depthimage_to_laserscan"
+    type="depthimage_to_laserscan"
+    name="depthimage_to_laserscan"
+    output="screen">
+    <remap from="image" to="$(arg depth_image_topic)" />
+    <remap from="camera_info" to="$(arg camera_info_topic)" />
+    <remap from="scan" to="$(arg scan_topic)" />
+    <param name="output_frame_id" value="$(arg output_frame_id)" />
+    <param name="range_min" value="$(arg range_min)" />
+    <param name="range_max" value="$(arg range_max)" />
+    <param name="scan_height" value="$(arg scan_height)" />
+  </node>
+</launch>
